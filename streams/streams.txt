@@ -1,0 +1,19 @@
+# YOUR STREAMS: make-streams-PUBLIC.bat picks from this list.
+#
+# To add one, copy a block, paste it at the bottom and change the text. Save with Ctrl+S.
+#   title:      the normal (horizontal) stream. Max 100 letters. Always the first line of a block.
+#   portrait:   the vertical stream. Leave it out and it's the title + "| Portrait".
+#   thumbnail:  picture file name. Put the picture in this folder (1280x720, png or jpg, under 2 MB).
+#   about:      opening line of the description. The rest is in description.txt.
+#   random: no  never picked by itself, only when you type its number.
+
+title: 🔴 Apex Legends LIVE! Just one win today 🏆
+portrait: 🔴 Apex Legends LIVE 🏆 One win! | Portrait
+about: The mission is simple: one win. Let's see how long it takes 😅
+
+title: 🔴 Bad aim, good vibes 🔥 Apex Legends LIVE
+about: The aim isn't great, but the energy is 🔥 Come say hi!
+
+title: 🔴 Ranked grind: no sleep till rank up 📈 Apex Legends LIVE
+about: Ranked grind today! 📈
+random: no

@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+# your own keys, sign-ins and passwords stay on your PC
+private/*
+!private/README.txt

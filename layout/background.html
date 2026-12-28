@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Vertical layout</title>
+<!-- OBS Browser source for the Aitum Vertical canvas, 1080x1920. Change names, colours and boxes in ../config.js, not here.
+     The game square sits in the middle. The boxes above and below it are extra cropped copies of the same game source.
+     Each box shows only while the game shows that part (see "auto-hide" at the bottom). -->
+<style>
+  html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0f0a28}
+  body{position:relative;font-family:"Arial Black",Arial,sans-serif;color:#fff;
+    background:radial-gradient(circle at 50% 12%,var(--bg),#1f1942 42%,#0f0a28 78%)}
+  .grid{position:absolute;inset:0;height:1400px;background:linear-gradient(rgba(255,255,255,.04) 2px,transparent 2px) 0 0/72px 72px,
+    linear-gradient(90deg,rgba(255,255,255,.04) 2px,transparent 2px) 0 0/72px 72px}
+  .c{position:absolute;left:0;width:1080px;text-align:center;white-space:nowrap}
+  .line{position:absolute;left:0;width:1080px;height:8px;background:linear-gradient(90deg,var(--accent),var(--main),var(--accent));box-shadow:0 0 26px var(--accent)}
+
+  /* bottom: sunset + moving floor */
+  .low{position:absolute;left:0;top:1408px;width:1080px;height:512px;overflow:hidden;background:linear-gradient(#1b1145,#3a1764 66%,#0f0a28 67%)}
+  .sun{position:absolute;left:340px;top:150px;width:400px;height:400px;border-radius:50%;opacity:.55;
+    background:repeating-linear-gradient(transparent 0 26px,#2a1553 26px 32px),linear-gradient(var(--sunny),var(--accent) 60%)}
+  .floor{position:absolute;left:-1080px;top:341px;width:3240px;height:520px;transform-origin:50% 0;transform:perspective(300px) rotateX(62deg);background:#130c33;overflow:hidden}
+  .floor i{position:absolute;left:0;top:-90px;width:100%;height:calc(100% + 90px);animation:move 1.6s linear infinite;
+    background:linear-gradient(var(--main) 4px,transparent 4px) 0 0/90px 90px,linear-gradient(90deg,var(--accent) 4px,transparent 4px) 0 0/90px 90px}
+  @keyframes move{to{transform:translateY(90px)}}
+  .hor{position:absolute;left:0;top:338px;width:1080px;height:5px;background:var(--accent);box-shadow:0 0 26px 5px var(--accent)}
+
+  /* frames behind the boxes */
+  .hud{position:absolute;border-radius:14px;background:#0f0a28;box-shadow:0 0 0 4px var(--c),0 0 26px var(--c)}
+
+  .line:after{content:"";position:absolute;left:-260px;top:0;width:260px;height:8px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:sweep 6s ease-in-out infinite}
+  .line{overflow:hidden}
+  @keyframes sweep{0%,55%{transform:none}100%{transform:translateX(1340px)}}
+
+  /* auto-hide: body classes no-map, no-squads, no-health, no-gun */
+  .hud,.name,.tag{transition:opacity .3s}
+  .no-map .f-map,.no-squads .f-squads,.no-health .f-health,.no-gun .f-gun{opacity:0}
+  .name{left:240px;width:820px;top:92px;font-size:52px;letter-spacing:3px;text-shadow:0 5px 0 var(--accent)}
+  .tag{left:240px;width:820px;top:200px;font-size:26px;letter-spacing:5px;color:var(--main);opacity:0}
+  .no-squads .tag{opacity:1}
+  .no-map.no-squads .name{left:0;width:1080px;top:176px;font-size:62px}
+  .no-map.no-squads .tag{left:0;width:1080px;top:262px}
+
+</style></head><body><div class="grid"></div>
+<div class="c name"></div><div class="c tag"></div>
+<div id="top"></div>
+<div class="low"><div class="sun"></div><div class="floor"><i></i></div><div class="hor"></div></div>
+<div class="line" style="top:312px"></div><div class="line" style="top:1400px"></div>
+<script src="../config.js"></script>
+<script>
+const C = window.CONFIG, css = document.documentElement.style;
+css.setProperty("--main", C.colors.main); css.setProperty("--accent", C.colors.accent); css.setProperty("--sunny", C.colors.sun); css.setProperty("--bg", C.colors.background);
+document.querySelector(".name").textContent = C.channelName; document.querySelector(".tag").textContent = C.tagline;
+for (const id in C.boxes) { const b = C.boxes[id], [x, y, w, h] = b.frame, d = document.createElement("div");
+  d.className = "hud f-" + id; d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;--c:var(--${b.color})`; document.getElementById("top").append(d); }
+// long channel names shrink to fit
+const fit = () => { const n = document.querySelector(".name"), room = n.offsetWidth - 30; n.style.fontSize = ""; const size = parseFloat(getComputedStyle(n).fontSize);
+  const r = document.createRange(); r.selectNodeContents(n); const w = r.getBoundingClientRect().width; if (w > room) n.style.fontSize = size * room / w + "px"; };
+fit(); new MutationObserver(fit).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+</script>
+
+<!-- auto-hide: asks OBS for a small picture of the game, looks for each HUD part, and shows or hides its box.
+     If OBS's WebSocket server is off, nothing is hidden. The password file is made by setup.bat and stays on this PC. -->
+<script src="../private/obs_password.js"></script>
+<script src="hud_templates.js"></script>
+<script>
+(() => {
+const URL_ = "ws://127.0.0.1:4455", GAME = C.gameSource, CANVAS = C.canvas, SCENE = C.scene, EVERY = 600;
+const CROP_LEFT = Object.fromEntries(Object.entries(C.boxes).map(([id, b]) => [id, b.crop[0]]));   // how each box is found in the scene
+const MIN = { map: 0.38, squads: 0.38, health: 0.38, gun: 0.3 };              // guns on screen score 0.45+, no gun 0.2 or less
+const T = (window.HUD_TEMPLATES || []).map(t => { const s = atob(t.data), v = new Float32Array(s.length); let m = 0;
+  for (let i = 0; i < v.length; i++) m += v[i] = s.charCodeAt(i); m /= v.length;
+  let q = 0; for (let i = 0; i < v.length; i++) { v[i] -= m; q += v[i] * v[i]; } return { ...t, v, q }; });
+const cv = document.createElement("canvas"); cv.width = 960; cv.height = 540;
+const cx = cv.getContext("2d", { willReadFrequently: true }), g = new Float32Array(960 * 540);
+
+function scores() {
+  const p = cx.getImageData(0, 0, 960, 540).data, out = {};
+  for (let i = 0; i < g.length; i++) g[i] = .299 * p[4*i] + .587 * p[4*i+1] + .114 * p[4*i+2];
+  for (const t of T) {
+    const a = new Float32Array(t.v.length); let k = 0, m = 0;
+    for (let y = t.y; y < t.y + t.h; y++) for (let x = t.x; x < t.x + t.w; x++) { const i = y * 960 + x;
+      m += a[k++] = Math.min(120, Math.hypot(g[i+1] - g[i-1], g[i+960] - g[i-960])); }
+    m /= a.length; let d = 0, q = 0;
+    for (let i = 0; i < a.length; i++) { const z = a[i] - m; d += z * t.v[i]; q += z * z; }
+    out[t.box] = Math.max(out[t.box] ?? -1, d / (Math.sqrt(q * t.q) + 1e-6));
+  }
+  return out;
+}
+const b64 = async s => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))));
+
+function connect() {
+  const ws = new WebSocket(URL_), wait = new Map(); let n = 0, over = false;
+  const ask = (requestType, requestData = {}) => new Promise((ok, no) => { const requestId = String(++n);
+    const timer = setTimeout(() => { wait.delete(requestId); no(Error(requestType + " timed out")); }, 5000);
+    wait.set(requestId, d => { clearTimeout(timer); d.requestStatus.result ? ok(d.responseData) : no(Error(requestType + ": " + d.requestStatus.comment)); });
+    ws.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData } })); });
+  ws.onclose = () => { over = true; setTimeout(connect, 5000); };
+  ws.onmessage = async e => { const { op, d } = JSON.parse(e.data);
+    if (op === 0) { const id = { rpcVersion: 1, eventSubscriptions: 0 };
+      if (d.authentication) id.authentication = await b64(await b64((window.OBS_PASSWORD || "") + d.authentication.salt) + d.authentication.challenge);
+      ws.send(JSON.stringify({ op: 1, d: id })); }
+    if (op === 2) run().catch(err => { console.log("auto-hide:", err.message); ws.close(); });
+    if (op === 7) { const f = wait.get(d.requestId); wait.delete(d.requestId); f && f(d); } };
+
+  async function run() {
+    const canvas = (await ask("GetCanvasList")).canvases.find(c => c.canvasName === CANVAS);
+    const at = { canvasUuid: canvas.canvasUuid, sceneName: SCENE }, id = {}, shown = {}, streak = {};
+    for (const i of (await ask("GetSceneItemList", at)).sceneItems) for (const b in CROP_LEFT)
+      if (i.sourceName === GAME && i.sceneItemTransform.cropLeft === CROP_LEFT[b]) id[b] = i.sceneItemId;
+    while (!over) {
+      let s = {};
+      try {
+        const { imageData } = await ask("GetSourceScreenshot", { sourceName: GAME, imageFormat: "jpg", imageWidth: 960, imageHeight: 540, imageCompressionQuality: 85 });
+        const im = new Image(); im.src = imageData; await im.decode(); cx.drawImage(im, 0, 0, 960, 540); s = scores();
+      } catch (err) { if (over) return; }                                  // no picture = game closed = hide the boxes
+      const see = {}; for (const b in id) see[b] = (s[b] ?? -1) > (MIN[b] ?? 0.38);
+      if (see.map && s.health > 0.15) see.health = true;                   // knocked: the health bar looks different, but it's there
+      if (see.gun && see.map === false && !see.health) see.gun = false;    // a menu or death box covers the game
+      for (const b in id) { const on = see[b];
+        if (on === shown[b]) { streak[b] = 0; continue; }
+        streak[b] = (streak[b] || 0) + 1;
+        if (shown[b] !== undefined && streak[b] < 2) continue;             // two looks in a row, so one odd frame changes nothing
+        await ask("SetSceneItemEnabled", { ...at, sceneItemId: id[b], sceneItemEnabled: on });
+        document.body.classList.toggle("no-" + b, !on); shown[b] = on; streak[b] = 0; }
+      await new Promise(r => setTimeout(r, EVERY));
+    }
+  }
+}
+if (T.length) connect();
+})();
+</script></body></html>
