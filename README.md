@@ -32,7 +32,7 @@ It only looks at the picture OBS already has. It doesn't read, change or send an
 
 ## Set up the layout
 
-You need [OBS](https://obsproject.com/), the [Aitum Vertical](https://aitum.tv/products/vertical) plugin, and [Python](https://www.python.org/downloads/) (tick **Add python.exe to PATH** in its installer). All free.
+You need [OBS](https://obsproject.com/), the [Aitum Vertical](https://obsproject.com/forum/resources/aitum-vertical.1715/) plugin, and [Python](https://www.python.org/downloads/) (tick **Add python.exe to PATH** in its installer). All free.
 
 1. **Download:** green **Code** button > **Download ZIP**. Unzip it to a folder where it can stay, because OBS loads the layout from there.
 2. **In OBS:** have your game as a source, for example a Game Capture named `Apex`. Open the Vertical dock once and make an **empty** vertical scene.
